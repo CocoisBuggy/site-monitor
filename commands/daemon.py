@@ -7,7 +7,9 @@ while the daemon is running without crashing the daemon.
 """
 
 import argparse
+import logging
 import sqlite3
+import sys
 
 import daemon
 from daemon.config import Config
@@ -27,4 +29,10 @@ def configure(subparser: argparse.ArgumentParser) -> None:
 
 
 def run(args: argparse.Namespace, cnx: sqlite3.Connection) -> None:
+    logging.basicConfig(
+        level=logging.DEBUG,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+        stream=sys.stdout,
+    )
+
     daemon.setup(cnx, Config(interval=args.interval))

@@ -30,7 +30,33 @@ class Repo:
         return [Site(*r) for r in db.all(self._conn, "sites", "url")]
 
     def add_snapshot(self, snap: Snapshot) -> None:
+        last = self._conn.execute(
+            """
+            SELECT content_hash FROM snapshots
+            WHERE site_url = ? AND agent = ?
+            ORDER BY checked_at DESC LIMIT 1
+            """,
+            (snap.site_url, snap.agent),
+        ).fetchone()
+
+        if last is not None and last[0] == snap.content_hash:
+            return
+
         db.insert(self._conn, "snapshots", asdict(snap))
+
+        self._conn.execute(
+            """
+            DELETE FROM snapshots WHERE id NOT IN (
+                SELECT id FROM (
+                    SELECT id FROM snapshots
+                    WHERE site_url = ? AND agent = ?
+                    ORDER BY checked_at DESC LIMIT 100
+                )
+            ) AND site_url = ? AND agent = ?
+            """,
+            (snap.site_url, snap.agent, snap.site_url, snap.agent),
+        )
+
         self._conn.commit()
 
     def get_snapshots(

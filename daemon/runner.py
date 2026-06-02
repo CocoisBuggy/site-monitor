@@ -7,22 +7,24 @@ from db.repo import Repo
 from .checker import check
 from .config import Config
 
-log = logging.getLogger(__name__)
-
 
 def runner(site: Site, repo: Repo, stopped: Event, config: Config):
-    log.info("Monitoring %s", site.url)
+    log = logging.getLogger(f"{__name__}.{site.url.split('://')[-1]}")
+    log.info("Monitoring...")
 
     while not stopped.is_set():
-        stopped.wait(config.interval)
+        log.debug("tick")
+
+        if stopped.wait(timeout=config.interval):
+            continue
 
         try:
             if check(site, repo):
-                log.debug("%s — OK", site.url)
+                log.debug("- OK")
                 continue
 
-            log.warning("%s — CHANGE DETECTED", site.url)
+            log.warning("CHANGE DETECTED")
         except Exception as e:
             log.exception(e)
 
-    log.info("Stopped monitoring %s", site.url)
+    log.info("Stopped monitoring")
