@@ -1,0 +1,66 @@
+from dataclasses import asdict
+from sqlite3 import Connection
+
+from db import db
+from db.models import Site, Snapshot
+
+
+class Repo:
+    __conn: Connection
+
+    def __init__(self, cnx: Connection) -> None:
+        self._conn = cnx
+
+    def add_site(self, site: Site) -> None:
+        db.insert(self._conn, "sites", asdict(site))
+        self._conn.commit()
+
+    def remove_site(self, url: str) -> None:
+        db.delete(self._conn, "snapshots", "site_url", url)
+        db.delete(self._conn, "sites", "url", url)
+        self._conn.commit()
+
+    def get_site(self, url: str) -> Site | None:
+        row = db.get(self._conn, "sites", "url", url)
+        if row is None:
+            return None
+        return Site(*row)
+
+    def all_sites(self) -> list[Site]:
+        return [Site(*r) for r in db.all(self._conn, "sites", "url")]
+
+    def add_snapshot(self, snap: Snapshot) -> None:
+        db.insert(self._conn, "snapshots", asdict(snap))
+        self._conn.commit()
+
+    def get_snapshots(
+        self, site_url: str, limit: int = 10, agent: str | None = None
+    ) -> list[Snapshot]:
+        if agent:
+            rows = self._conn.execute(
+                """
+                SELECT site_url, status_code, content_hash, error, agent
+                FROM snapshots WHERE site_url = ? AND agent = ?
+                ORDER BY checked_at DESC LIMIT ?
+                """,
+                (site_url, agent, limit),
+            ).fetchall()
+        else:
+            rows = self._conn.execute(
+                """
+                SELECT site_url, status_code, content_hash, error, agent
+                FROM snapshots WHERE site_url = ?
+                ORDER BY checked_at DESC LIMIT ?
+                """,
+                (site_url, limit),
+            ).fetchall()
+        return [Snapshot(*r) for r in rows]
+
+    def close(self) -> None:
+        self._conn.close()
+
+    def __enter__(self) -> "Repo":
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self.close()

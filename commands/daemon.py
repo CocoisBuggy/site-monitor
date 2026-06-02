@@ -1,0 +1,30 @@
+"""
+Run the monitoring daemon.
+
+This is a continuous process that runs in the background pinging and monitoring
+the sites that the user has specified. The user may alter the sites as they choose
+while the daemon is running without crashing the daemon.
+"""
+
+import argparse
+import sqlite3
+
+import daemon
+from daemon.config import Config
+
+
+def configure(subparser: argparse.ArgumentParser) -> None:
+    subparser.add_argument(
+        "--interval",
+        type=int,
+        default=300,
+        help="""
+        The interval specifies the shortest possible window between checks for a given site.
+        the actual interval may be influenced by any number of things, but this is intended
+        as the shortest possible timer.
+        """,
+    )
+
+
+def run(args: argparse.Namespace, cnx: sqlite3.Connection) -> None:
+    daemon.setup(cnx, Config(interval=args.interval))
