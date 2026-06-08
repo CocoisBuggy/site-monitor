@@ -82,6 +82,21 @@ class Repo:
             ).fetchall()
         return [Snapshot(*r) for r in rows]
 
+    def add_request_log(
+        self, site_url: str, status_code: int | None, elapsed_ms: int | None, agent: str = "live"
+    ) -> None:
+        db.insert(
+            self._conn,
+            "request_log",
+            {
+                "site_url": site_url,
+                "status_code": status_code,
+                "elapsed_ms": elapsed_ms,
+                "agent": agent,
+            },
+        )
+        self._conn.commit()
+
     def close(self) -> None:
         self._conn.close()
 

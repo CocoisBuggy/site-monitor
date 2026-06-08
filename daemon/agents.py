@@ -1,4 +1,5 @@
 import logging
+import time
 from collections.abc import Generator
 from dataclasses import dataclass
 
@@ -28,23 +29,25 @@ HTTP_AGENTS: list[tuple[str, dict[str, str]]] = [
 
 def agent_requests(
     site: Site, use_cache: bool = False
-) -> Generator[tuple[str, Response | cache.CachedResponse]]:
+) -> Generator[tuple[str, Response | cache.CachedResponse, int | None]]:
     for agent, headers in HTTP_AGENTS:
         if use_cache:
             cached = cache.load(site.url, agent)
 
             if cached is not None:
                 log.debug("Cache hit for %s [%s]", site.url, agent)
-                yield agent, cached
+                yield agent, cached, None
                 continue
 
         log.debug(f"request to {site.url}")
+        start = time.monotonic()
         resp = requests.get(site.url, headers)
+        elapsed_ms = int((time.monotonic() - start) * 1000)
 
         if use_cache:
             cache.save(site.url, agent, resp.status_code, resp.text, dict(resp.headers))
 
-        yield agent, resp
+        yield agent, resp, elapsed_ms
 
 
 @dataclass
@@ -54,10 +57,16 @@ class Page:
     hash: str
     text: str
     agent: str
+    elapsed_ms: int | None = None
 
 
-def pages(site: Site, repo: Repo, use_cache: bool = False, screenshot: bool = True):
-    for agent, response in agent_requests(site, use_cache=use_cache):
+def pages(
+    site: Site,
+    repo: Repo,
+    use_cache: bool = False,
+    screenshot: bool = True,
+) -> Generator[Page]:
+    for agent, response, elapsed_ms in agent_requests(site, use_cache=use_cache):
         error: Exception | None = None
         extracted = extract_text(response.text)
         page = Page(
@@ -66,6 +75,7 @@ def pages(site: Site, repo: Repo, use_cache: bool = False, screenshot: bool = Tr
             hash=hash_text(extracted),
             text=extracted,
             agent=agent,
+            elapsed_ms=elapsed_ms,
         )
 
         try:
@@ -85,6 +95,8 @@ def pages(site: Site, repo: Repo, use_cache: bool = False, screenshot: bool = Tr
             )
         )
 
+        repo.add_request_log(site.url, response.status_code, elapsed_ms, agent)
+
         if screenshot:
             capture_screenshot(response.text, site.url, agent)
 
@@ -93,9 +105,9 @@ def pages(site: Site, repo: Repo, use_cache: bool = False, screenshot: bool = Tr
             continue
 
         log.debug(
-            "%s [%s] — HTTP %d (%s)",
+            "%s [%s] — HTTP %d (%dms)",
             site.url,
             agent,
             response.status_code,
-            (page.hash or "?")[:8],
+            elapsed_ms or 0,
         )

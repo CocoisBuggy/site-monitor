@@ -16,6 +16,14 @@ CREATE TABLE IF NOT EXISTS snapshots (
     agent        TEXT NOT NULL DEFAULT 'live',
     checked_at   TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS request_log (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    site_url    TEXT NOT NULL REFERENCES sites(url),
+    status_code INTEGER,
+    elapsed_ms  INTEGER,
+    agent       TEXT NOT NULL DEFAULT 'live',
+    checked_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
 """
 
 
