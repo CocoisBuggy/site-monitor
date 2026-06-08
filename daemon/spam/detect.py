@@ -30,8 +30,6 @@ def check_spam(text: str, url: str = "") -> SpamResult:
         result.is_spam = result.score >= 0.33
 
     if result.is_spam:
-        log.warning(
-            "%s — spam detected (%.0f%%): %s", url, result.score * 100, result.reasons
-        )
+        log.warning("%s — spam detected (%.0f%%): %s", url, result.score * 100, result.reasons)
 
     return result

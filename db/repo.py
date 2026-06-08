@@ -65,7 +65,7 @@ class Repo:
         if agent:
             rows = self._conn.execute(
                 """
-                SELECT site_url, status_code, content_hash, error, agent
+                SELECT site_url, status_code, content_hash, content, error, agent
                 FROM snapshots WHERE site_url = ? AND agent = ?
                 ORDER BY checked_at DESC LIMIT ?
                 """,
@@ -74,7 +74,7 @@ class Repo:
         else:
             rows = self._conn.execute(
                 """
-                SELECT site_url, status_code, content_hash, error, agent
+                SELECT site_url, status_code, content_hash, content, error, agent
                 FROM snapshots WHERE site_url = ?
                 ORDER BY checked_at DESC LIMIT ?
                 """,

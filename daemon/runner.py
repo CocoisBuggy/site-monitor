@@ -19,7 +19,7 @@ def runner(site: Site, repo: Repo, stopped: Event, config: Config):
             continue
 
         try:
-            if check(site, repo):
+            if check(site, repo, use_cache=config.use_cache, screenshot=config.screenshot):
                 log.debug("- OK")
                 continue
 

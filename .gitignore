@@ -25,6 +25,7 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
+sites
 
 # PyInstaller
 #   Usually these files are written by a python script from a template
@@ -61,6 +62,9 @@ cover/
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
+*.db
+*-wal
+*-shm
 
 # Flask stuff:
 instance/
@@ -204,6 +208,9 @@ cython_debug/
 # .vscode/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
+
+# Screenshots
+screenshots/
 
 # Ruff stuff:
 .ruff_cache/

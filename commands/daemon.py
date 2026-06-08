@@ -26,6 +26,13 @@ def configure(subparser: argparse.ArgumentParser) -> None:
         as the shortest possible timer.
         """,
     )
+    subparser.add_argument(
+        "--no-screenshot",
+        action="store_false",
+        dest="screenshot",
+        default=True,
+        help="Skip taking screenshots",
+    )
 
 
 def run(args: argparse.Namespace, cnx: sqlite3.Connection) -> None:
@@ -35,4 +42,6 @@ def run(args: argparse.Namespace, cnx: sqlite3.Connection) -> None:
         stream=sys.stdout,
     )
 
-    daemon.setup(cnx, Config(interval=args.interval))
+    daemon.setup(
+        cnx, Config(interval=args.interval, use_cache=args.cache, screenshot=args.screenshot)
+    )

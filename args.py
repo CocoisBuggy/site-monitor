@@ -1,6 +1,7 @@
 import argparse
 
-from commands import add, check, daemon, list as list_cmd, remove
+from commands import add, check, daemon, remove
+from commands import list as list_cmd
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -15,6 +16,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     parser.add_argument("--db", default="local.db", help="Path to the SQLite database")
+    parser.add_argument(
+        "--cache",
+        action="store_true",
+        help="Cache HTTP responses in .cache/ for faster development "
+        "(reuse cached responses on subsequent runs)",
+    )
 
     subparsers = parser.add_subparsers(dest="command", required=True)
 

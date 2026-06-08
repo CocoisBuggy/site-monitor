@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS snapshots (
     site_url     TEXT NOT NULL REFERENCES sites(url),
     status_code  INTEGER,
     content_hash TEXT,
+    content     TEXT,
     error        TEXT,
     agent        TEXT NOT NULL DEFAULT 'live',
     checked_at   TEXT NOT NULL DEFAULT (datetime('now'))
@@ -29,9 +30,7 @@ def insert(cnx: sqlite3.Connection, table: str, data: dict) -> None:
     cnx.execute(sql, list(data.values()))
 
 
-def get(
-    cnx: sqlite3.Connection, table: str, pk: str, value: object
-) -> sqlite3.Row | None:
+def get(cnx: sqlite3.Connection, table: str, pk: str, value: object) -> sqlite3.Row | None:
     return cnx.execute(f"SELECT * FROM {table} WHERE {pk} = ?", (value,)).fetchone()
 
 

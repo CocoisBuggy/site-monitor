@@ -13,5 +13,6 @@ class Snapshot:
     site_url: str
     status_code: int | None
     content_hash: str | None
+    content: str | None
     error: str | None
     agent: str = "live"

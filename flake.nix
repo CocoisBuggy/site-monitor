@@ -28,10 +28,13 @@
                 requests
                 alive-progress
                 rich
+                playwright
               ]
             ))
+            playwright-driver
           ];
 
+          PLAYWRIGHT_BROWSERS_PATH = "${pkgs.playwright-driver.browsers}";
         };
       }
     );

@@ -10,6 +10,7 @@ from bs4 import BeautifulSoup
 from rich.console import Console
 from rich.prompt import Confirm
 
+from daemon import cache
 from db.models import Site
 from db.repo import Repo
 
@@ -17,7 +18,7 @@ console = Console()
 
 
 def configure(subparser: argparse.ArgumentParser) -> None:
-    subparser.add_argument("url", help="URL of the site to add")
+    subparser.add_argument("url", help="URL of the site to add", nargs="+")
     subparser.add_argument(
         "--dry-run",
         action="store_true",
@@ -51,26 +52,42 @@ def _ensure_scheme(url: str) -> str:
 
 
 def run(args: argparse.Namespace, cnx: sqlite3.Connection) -> None:
-    args.url = _ensure_scheme(args.url)
+    for url in args.url:
+        url = _ensure_scheme(url)
 
-    with console.status(f"Fetching [bold]{args.url}[/]..."):
-        resp = requests.get(args.url, timeout=15)
-        resp.raise_for_status()
-        soup = BeautifulSoup(resp.text, "html.parser")
-        title = _extract_title(soup)
-        description = _extract_description(soup)
+        try:
+            if args.cache:
+                cached = cache.load(url, "live")
+                if cached is not None:
+                    console.print(f"[dim]Using cached response for {url}[/]")
+                    resp = cached
+                else:
+                    with console.status(f"Fetching [bold]{url}[/]..."):
+                        resp = requests.get(url, timeout=15)
+                        resp.raise_for_status()
+                        cache.save(url, "live", resp.status_code, resp.text, dict(resp.headers))
+            else:
+                with console.status(f"Fetching [bold]{url}[/]..."):
+                    resp = requests.get(url, timeout=15)
+                    resp.raise_for_status()
 
-    console.print(f"[bold]URL:[/]  {args.url}")
-    console.print(f"[bold]Title:[/] {title or '(none)'}")
-    console.print(f"[bold]Desc:[/]  {description or '(none)'}")
+            soup = BeautifulSoup(resp.text, "html.parser")
+            title = _extract_title(soup)
+            description = _extract_description(soup)
 
-    if args.dry_run:
-        console.print("[yellow]Dry-run — not added.[/]")
-        return
+            console.print(f"[bold]URL:[/]  {url}")
+            console.print(f"[bold]Title:[/] {title or '(none)'}")
+            console.print(f"[bold]Desc:[/]  {description or '(none)'}")
 
-    if not args.yes and not Confirm.ask("Add this site?"):
-        console.print("[red]Aborted.[/]")
-        return
+            if args.dry_run:
+                console.print("[yellow]Dry-run — not added.[/]")
+                continue
 
-    Repo(cnx).add_site(Site(url=args.url, title=title, description=description))
-    console.print("[green]Site added.[/]")
+            if not args.yes and not Confirm.ask("Add this site?"):
+                console.print("[red]Aborted.[/]")
+                return
+
+            Repo(cnx).add_site(Site(url=url, title=title, description=description))
+            console.print(f"[green]Site added. {url}[/]")
+        except Exception as e:
+            console.print(f"[red]failed to add {url} because {e}[/]")

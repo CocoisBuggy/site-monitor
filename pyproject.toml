@@ -2,6 +2,7 @@
 name = "site-monitor"
 version = "0.1.0"
 requires-python = ">=3.11"
+dependencies = ["playwright"]
 
 [tool.ruff]
 target-version = "py311"
